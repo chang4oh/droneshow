@@ -1,0 +1,109 @@
+# ============================================================
+# DroneShow Automation Pipeline — Configuration
+# All parameters are documented with their paper source.
+# ============================================================
+
+# ── Show geometry ───────────────────────────────────────────
+geometry:
+  # GPS reference point for the show centre (vertiport origin)
+  ref_lat: 37.7749          # degrees north
+  ref_lon: -122.4194        # degrees east
+  # Total horizontal span of the show airspace (metres)
+  span_metres: 80.0
+  # Drone operating altitude above takeoff point (metres)
+  altitude: 30.0
+  # Altitude stratification: spread drones across this band (m)
+  # Set to 0 to keep all drones at the same altitude
+  alt_band: 4.0
+
+# ── Fleet ────────────────────────────────────────────────────
+fleet:
+  # Maximum number of physical drones available
+  max_drones: 50
+  # Minimum safety separation (metres) — Gen-Swarms paper κ=2m
+  min_separation: 2.0
+  # Drone body radius for ORCA (metres)
+  drone_radius: 0.25
+  # Default LED colour when no colour is specified [R,G,B]
+  default_color: [255, 255, 255]
+
+# ── Timing ──────────────────────────────────────────────────
+timing:
+  # Waypoint output rate for drone autopilots (Hz)
+  # Matches UAV-LS paper: GCS sends at 5Hz, receives at 10Hz
+  waypoint_hz: 10
+  # How long each scene formation is held (seconds)
+  hold_time: 6.0
+  # Transition time between scenes (seconds)
+  transition_time: 8.0
+  # Takeoff duration (seconds)
+  takeoff_time: 10.0
+  # Landing duration (seconds)
+  land_time: 10.0
+
+# ── Fair Hungarian assignment (Moon et al. 2021) ─────────────
+assignment:
+  # Binary search tolerance for minimax threshold
+  hall_tol: 1e-4
+  # Re-solve local TAP when drones are within this distance
+  # Matches UAV-LS paper ρ₀ = 2.3m at 50×50×50m scale
+  local_tap_radius: 3.0
+  # Maximum cost before a drone is considered unassignable
+  max_assignment_cost: 999.0
+
+# ── ORCA collision avoidance ─────────────────────────────────
+orca:
+  # Time horizon for collision prediction (seconds)
+  tau: 3.0
+  # Max velocity correction per step (m/s)
+  max_vel_correction: 1.5
+  # Number of ORCA iterations per timestep
+  max_iter: 10
+
+# ── PSO kinematic constraints (Rosas-Carrillo et al. 2025) ──
+# NOTE: Original paper targets fixed-wing UAVs.  For multirotors
+# in a drone show context, vertical takeoff/landing is normal so
+# psi_max is set to π/2 (90°).  During horizontal show flight the
+# effective elevation is always < 45°.
+constraints:
+  theta_max: 1.2          # max turn angle (radians) — ~69°, generous for shows
+  psi_max:   1.5708       # max elevation angle (radians) — π/2 for multirotors
+  z_min:     0.0          # min altitude (m) — 0 allows ground takeoff/land
+  z_max:     80.0         # max altitude (m)
+  v_max:     10.0         # max speed (m/s)
+  a_max:     5.0          # max acceleration (m/s²)
+
+# ── Gen-Swarms CFM-inspired trajectory smoother ──────────────
+trajectory:
+  # Spline tension: 0=linear, 1=natural cubic, 0.5=balanced
+  # Mirrors CFM's smooth OT-path characteristic
+  tension: 0.6
+  # Interpolation method: 'cubic', 'pchip', 'linear'
+  method: cubic
+  # Number of CFM integration steps (Gen-Swarms §4 Δt=0.01)
+  cfm_steps: 100
+
+# ── Diversity monitoring (Rosas-Carrillo PSO metrics) ────────
+diversity:
+  # Warn if position diversity D^P drops below this fraction
+  # of its initial value (indicates frame may be unreliable)
+  dp_collapse_threshold: 0.25
+  # Confidence score below which frame goes to review queue
+  confidence_min: 0.55
+
+# ── Export formats ──────────────────────────────────────────
+export:
+  # Output directory (relative to run location)
+  output_dir: exports
+  # Enable Skybrush JSON export
+  skybrush: true
+  # Enable MAVLink waypoint XML export
+  mavlink: true
+  # Enable Litchi CSV export
+  litchi: true
+  # Enable preview CSV for external viewers
+  preview_csv: true
+  # Generate matplotlib 3D animation
+  visualize: true
+  # Video duration for visualization (seconds, 0=disabled)
+  viz_duration: 0
